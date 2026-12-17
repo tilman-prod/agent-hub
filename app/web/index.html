@@ -54,6 +54,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #sheet>div{width:100%;background:var(--pan);border-radius:18px 18px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;gap:10px}
 #sheet button{padding:13px;border-radius:12px;background:#22262f;text-align:left}#sheet .red{color:#ff8a8a}
 #sheet small{color:var(--dim);word-break:break-all}
+#upd{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 70px);display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#5a45d6,#1c9e88);z-index:7;font-weight:600}#upd span{flex:1}#upd button{background:#fff;color:#111;border-radius:9px;padding:7px 12px;font-weight:700}
 #empty{margin:auto;text-align:center;color:var(--dim);max-width:260px}
 </style></head><body>
 <div id="top"><div id="ava">A</div><div id="who"><div id="name">Agent Hub</div><div id="st"><i></i><span id="stt">подключаюсь…</span></div></div><button id="gear" title="Настройки">⚙</button></div>
@@ -117,6 +118,7 @@ function render(ev,role){$('empty')?.remove();dayLine(ev.ts);const feed=$('feed'
  if(ev.files?.length){const e=document.createElement('div');e.className='msg '+(role==='user'?'u':'a');e.innerHTML=filesHtml(ev.files);feed.appendChild(e)}}
 function openCanvas(ev){$('cvt').textContent=ev.title;$('cvf').src=API+'/app/canvas/'+encodeURIComponent(ev.id)+'?t='+encodeURIComponent(KEY)+'&v='+ev.version;$('cvs').classList.add('on')}
 $('cvx').onclick=()=>{$('cvs').classList.remove('on');$('cvf').src='about:blank'};
+window.hubToast=(t)=>toast(t);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),4000)}
 function notify(title,text){toast(title+': '+text);try{if(window.AndroidHub&&document.hidden)AndroidHub.notify(title,text);else if(document.hidden&&window.Notification&&Notification.permission==='granted')new Notification(title,{body:text,icon:'icon.png'})}catch(e){}}
 function onEvent(ev,live){
@@ -156,6 +158,14 @@ $('mic').onclick=async()=>{if(rec){rec.stop();return}
  catch(e){toast('Нет доступа к микрофону: '+e.message)}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY&&polling)setSt()});
 if('Notification' in window&&Notification.permission==='default'&&!window.AndroidHub)document.addEventListener('click',()=>Notification.requestPermission().catch(()=>{}),{once:true});
+// автообновление (Кирилл 17.12): при открытии смотрим последний релиз на GitHub
+const REPO='tilman-prod/agent-hub';
+function vnum(v){return String(v||'0').replace(/^v/,'').split('.').map((x)=>parseInt(x)||0)}
+function newer(a,b){a=vnum(a);b=vnum(b);for(let i=0;i<Math.max(a.length,b.length);i++){if((a[i]||0)!==(b[i]||0))return (a[i]||0)>(b[i]||0)}return false}
+async function checkUpdate(){if(!window.AndroidHub||!AndroidHub.version)return;try{const r=await fetch('https://api.github.com/repos/'+REPO+'/releases/latest');if(!r.ok)return;const j=await r.json();
+ const apk=(j.assets||[]).find((a)=>/\.apk$/i.test(a.name));if(!apk||!newer(j.tag_name,AndroidHub.version()))return;
+ const b=document.createElement('div');b.id='upd';b.innerHTML=`<span>Новая версия ${esc(j.tag_name)}</span><button>Обновить</button>`;b.querySelector('button').onclick=()=>AndroidHub.update(apk.browser_download_url);document.body.appendChild(b)}catch(e){}}
+setTimeout(checkUpdate,1500);
 (function boot(){const fromHash=location.hash&&parseLink(location.href);if(fromHash&&fromHash.key&&!/androidplatform/.test(location.host)){login(fromHash);return}
  if(!API&&/^https?:$/.test(location.protocol)&&!/androidplatform/.test(location.host))API=location.origin;
  if(API&&KEY){api('/app/info').then(start).catch((e)=>{if(e.auth)logout();else start({name:localStorage.hubName,agentOnline:false})})}else $('login').classList.add('on')})();

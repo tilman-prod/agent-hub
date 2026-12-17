@@ -6,6 +6,12 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.os.Environment;
+import android.provider.Settings;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -96,6 +102,8 @@ public class MainActivity extends Activity {
         });
         if (state != null) web.restoreState(state); else web.loadUrl(START);
         handle(getIntent());
+        IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(onDone, f, RECEIVER_EXPORTED); else registerReceiver(onDone, f);
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
         if (Build.VERSION.SDK_INT >= 26) {
@@ -163,7 +171,42 @@ public class MainActivity extends Activity {
         }
     }
 
+    private long updateId = -1;
+    private final BroadcastReceiver onDone = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -2) != updateId) return;
+            Uri apk = getSystemService(DownloadManager.class).getUriForDownloadedFile(updateId);
+            if (apk == null) { web.evaluateJavascript("window.hubToast&&hubToast('Обновление не скачалось')", null); return; }
+            Intent inst = new Intent(Intent.ACTION_VIEW).setDataAndType(apk, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            try { startActivity(inst); } catch (Exception e) { openExternal(apk); }
+        }
+    };
+
+    @Override
+    protected void onDestroy() { try { unregisterReceiver(onDone); } catch (Exception ignored) {} super.onDestroy(); }
+
     private class Bridge {
+        @JavascriptInterface
+        public String version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "0"; }
+        }
+        @JavascriptInterface
+        public void update(String url) {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                    try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) {}
+                    web.evaluateJavascript("window.hubToast&&hubToast('Разреши установку из Agent Hub и нажми «Обновить» ещё раз')", null);
+                    return;
+                }
+                DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url))
+                        .setTitle("Agent Hub: обновление").setMimeType("application/vnd.android.package-archive")
+                        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                        .setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, "AgentHub-" + System.currentTimeMillis() + ".apk");
+                updateId = getSystemService(DownloadManager.class).enqueue(r);
+                web.evaluateJavascript("window.hubToast&&hubToast('Скачиваю обновление…')", null);
+            });
+        }
         @JavascriptInterface
         public void notify(String title, String text) {
             Intent open = new Intent(MainActivity.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);

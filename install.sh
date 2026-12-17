@@ -66,11 +66,19 @@ fi
 sleep 1.5
 curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null && echo "hub server: running on port $PORT" || { echo "hub server did not start, see $DATA/hub.log"; exit 1; }
 
+# daily self-update from GitHub (only for a git clone)
+if [ -d "$DIR/.git" ] && command -v systemctl >/dev/null && [ -d /run/systemd/system ]; then
+  if [ "$(id -u)" = 0 ]; then U=/etc/systemd/system; SC=""; else U="$HOME/.config/systemd/user"; SC="--user"; fi
+  printf '[Unit]\nDescription=Agent Hub update\n[Service]\nType=oneshot\nExecStart=%s/update.sh\n' "$DIR" > "$U/agent-hub-update.service"
+  printf '[Unit]\nDescription=Agent Hub daily update\n[Timer]\nOnCalendar=*-*-* 05:17\nPersistent=true\n[Install]\nWantedBy=timers.target\n' > "$U/agent-hub-update.timer"
+  systemctl $SC daemon-reload && systemctl $SC enable --now agent-hub-update.timer >/dev/null 2>&1 && echo "auto-update: daily from GitHub"
+fi
+
 # open the port if ufw is active
 if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active"; then ufw allow "$PORT"/tcp >/dev/null 2>&1 || sudo ufw allow "$PORT"/tcp >/dev/null 2>&1 || true; fi
 
 # MCP channel for Claude Code
-if command -v claude >/dev/null; then
+if [ -z "${HUB_NO_MCP:-}" ] && command -v claude >/dev/null; then
   claude mcp remove hub -s user >/dev/null 2>&1 || true
   claude mcp add hub -s user -e HUB_DATA="$DATA" -- "$NODE" "$DIR/server/mcp.mjs" >/dev/null 2>&1 && echo "Claude Code: MCP server \"hub\" added (user scope)" || echo "Claude Code: add the MCP server by hand, see AGENT.md"
 fi

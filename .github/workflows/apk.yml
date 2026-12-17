@@ -20,7 +20,7 @@ jobs:
         working-directory: android
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-          VERSION_CODE: ${{ github.run_number }}
+          VERSION_CODE: ${{ github.run_number }}0
           VERSION_NAME: ${{ github.ref_type == 'tag' && github.ref_name || format('1.0.{0}', github.run_number) }}
         run: gradle assembleRelease --no-daemon -q
       - run: cp android/app/build/outputs/apk/release/app-release.apk AgentHub.apk
