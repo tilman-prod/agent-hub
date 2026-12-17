@@ -96,7 +96,7 @@ function md(s){let t=esc(s);const blocks=[];t=t.replace(/```(\w*)\n?([\s\S]*?)``
 function parseLink(s){s=String(s||'').trim();try{if(/^agenthub:/i.test(s)){const u=new URL(s.replace(/^agenthub:\/*/i,'https://x/'));return{url:u.searchParams.get('u'),key:u.searchParams.get('k')}}
  const u=new URL(s);const k=new URLSearchParams(u.hash.slice(1)).get('k')||u.searchParams.get('k');return{url:u.origin+u.pathname.replace(/\/(index\.html)?$/,''),key:k}}catch(e){return{}}}
 window.hubConnect=(s)=>{const r=parseLink(s);if(r.url&&r.key){$('link').value=s;login(r)}};
-async function api(p,opt={}){const r=await fetch(API+p,Object.assign({},opt,{headers:Object.assign({'X-Token':KEY},opt.headers||{})}));if(r.status===401)throw Object.assign(new Error('Неверный ключ'),{auth:1});if(!r.ok)throw new Error('Сервер ответил '+r.status);return r.json()}
+async function api(p,opt={}){const r=await fetch(API+p,Object.assign({},opt,{headers:Object.assign({'X-Token':KEY,'tuna-skip-browser-warning':'1','ngrok-skip-browser-warning':'1'},opt.headers||{})}));if(r.status===401)throw Object.assign(new Error('Неверный ключ'),{auth:1});if(!r.ok)throw new Error('Сервер ответил '+r.status);return r.json()}
 async function login(r){$('lerr').textContent='Проверяю…';API=r.url;KEY=r.key;
  try{const i=await api('/app/info');localStorage.hubUrl=API;localStorage.hubKey=KEY;if(location.hash)history.replaceState(null,'',location.pathname);$('login').classList.remove('on');start(i)}
  catch(e){$('login').classList.add('on');$('lerr').textContent=e.auth?'Ключ не подошёл. Попроси агента прислать ссылку заново.':'Сервер не отвечает: '+e.message}}

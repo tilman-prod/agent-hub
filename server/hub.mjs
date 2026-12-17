@@ -69,7 +69,8 @@ function history() {
 }
 
 const safeEq = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
-const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'x-token, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
+// tuna-skip-browser-warning / ngrok-skip-browser-warning: free tunnels show a browser warning page without them (17.12)
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'x-token, content-type, tuna-skip-browser-warning, ngrok-skip-browser-warning', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-max-age': '86400' };
 function send(res, code, data, type) {
   const isStr = typeof data === 'string' || Buffer.isBuffer(data);
   res.writeHead(code, { ...cors, 'content-type': type || (isStr ? 'text/html; charset=utf-8' : 'application/json; charset=utf-8'), 'cache-control': 'no-store' });
