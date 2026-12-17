@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0f1115">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<title>Agent Hub</title>
+<style>
+:root{--bg:#0f1115;--pan:#171a21;--line:#262a33;--tx:#e8eaf0;--dim:#8a90a0;--ac:#22c3a6;--ac2:#7b61ff;--me:#1f6f63}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;background:var(--pan);border-bottom:1px solid var(--line)}
+#ava{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--ac2),var(--ac));display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
+#who{flex:1;min-width:0}#name{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#st{font-size:12.5px;color:var(--dim);display:flex;align-items:center;gap:6px}#st i{width:7px;height:7px;border-radius:50%;background:#555;display:inline-block}
+#st.on i{background:#3ecf6e}#st.busy i{background:var(--ac);animation:pl 1s infinite}@keyframes pl{50%{opacity:.3}}
+#gear{width:36px;height:36px;border-radius:10px;font-size:19px;color:var(--dim)}
+#feed{flex:1;overflow-y:auto;padding:14px 12px 8px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+.msg{max-width:86%;padding:8px 12px;border-radius:16px;word-wrap:break-word;white-space:pre-wrap}
+.msg.u{align-self:flex-end;background:var(--me);border-bottom-right-radius:5px}
+.msg.a{align-self:flex-start;background:var(--pan);border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg.card{padding:0;background:none;border:0;max-width:92%;width:340px;white-space:normal}
+.msg code{background:#0006;padding:1px 5px;border-radius:5px;font:13px ui-monospace,monospace}
+.msg pre{background:#0008;padding:8px;border-radius:8px;overflow-x:auto;white-space:pre-wrap;font:13px ui-monospace,monospace;margin:6px 0}
+.msg a{color:#7fdcca}
+.tm{font-size:11px;color:var(--dim);margin-top:3px;text-align:right}
+.day{align-self:center;font-size:12px;color:var(--dim);margin:6px 0}
+.file{display:flex;align-items:center;gap:8px;margin-top:6px;padding:8px 10px;border-radius:10px;background:#0004;text-decoration:none;color:var(--tx)}
+.file b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file span{font-size:12px;color:var(--dim)}
+.msg img.ph{display:block;max-width:100%;border-radius:10px;margin-top:6px}
+.msg audio{width:240px;max-width:100%;margin-top:6px}
+.cv{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#7b61ff22,#22c3a622);border:1px solid #7b61ff55;align-self:flex-start;max-width:86%}
+.cv b{flex:1}.cv button{background:var(--ac);color:#04221d;font-weight:700;border-radius:9px;padding:6px 12px}
+#bar{display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);background:var(--pan);border-top:1px solid var(--line)}
+#txt{flex:1;resize:none;max-height:140px;min-height:40px;padding:9px 14px;border-radius:20px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit;outline:none}
+.ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:19px;color:var(--dim)}
+#sendb{background:var(--ac);color:#04221d}#mic.rec{background:#e5484d;color:#fff;animation:pl 1s infinite}
+#att{display:none}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);background:#22262f;border:1px solid var(--line);padding:9px 14px;border-radius:12px;max-width:90%;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+#cvs{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:8}#cvs.on{display:flex}
+#cvs header{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:var(--pan);border-bottom:1px solid var(--line)}
+#cvs header b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#cvs iframe{flex:1;border:0;background:#fff;width:100%}
+#login{position:fixed;inset:0;background:radial-gradient(circle at 30% 10%,#7b61ff33,transparent 50%),radial-gradient(circle at 80% 90%,#22c3a633,transparent 50%),var(--bg);display:none;flex-direction:column;justify-content:center;padding:28px;z-index:10;gap:14px}
+#login.on{display:flex}#login h1{margin:0;font-size:28px}#login p{margin:0;color:var(--dim)}
+#login textarea{width:100%;min-height:92px;border-radius:14px;border:1px solid var(--line);background:var(--pan);color:var(--tx);padding:12px;font:14px ui-monospace,monospace;outline:none;resize:none}
+#login .go{background:var(--ac);color:#04221d;font-weight:800;padding:14px;border-radius:14px;font-size:16px}
+#lerr{color:#ff8a8a;min-height:20px;font-size:14px}
+#login img{width:84px;height:84px;border-radius:22px}
+#sheet{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;z-index:9}#sheet.on{display:flex}
+#sheet>div{width:100%;background:var(--pan);border-radius:18px 18px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;gap:10px}
+#sheet button{padding:13px;border-radius:12px;background:#22262f;text-align:left}#sheet .red{color:#ff8a8a}
+#sheet small{color:var(--dim);word-break:break-all}
+#empty{margin:auto;text-align:center;color:var(--dim);max-width:260px}
+</style></head><body>
+<div id="top"><div id="ava">A</div><div id="who"><div id="name">Agent Hub</div><div id="st"><i></i><span id="stt">подключаюсь…</span></div></div><button id="gear" title="Настройки">⚙</button></div>
+<div id="feed"><div id="empty">Напиши агенту что-нибудь. Можно голосом, фото и файлами.</div></div>
+<div id="bar">
+ <button class="ib" id="clip" title="Файл">📎</button><input type="file" id="att" multiple>
+ <textarea id="txt" rows="1" placeholder="Сообщение"></textarea>
+ <button class="ib" id="mic" title="Голосовое">🎙</button><button class="ib" id="sendb" title="Отправить" style="display:none">➤</button>
+</div>
+<div id="toast"></div>
+<div id="cvs"><header><button class="ib" id="cvx">✕</button><b id="cvt"></b></header><iframe id="cvf" sandbox="allow-scripts allow-forms allow-popups allow-same-origin"></iframe></div>
+<div id="sheet"><div><b>Подключение</b><small id="shs"></small><button id="reload">Обновить чат</button><button id="out" class="red">Отключиться</button><button id="shx">Закрыть</button></div></div>
+<div id="login"><img src="icon.png" alt=""><h1>Agent Hub</h1><p>Вставь ссылку подключения, которую прислал твой агент.</p>
+ <textarea id="link" placeholder="https://…#k=…"></textarea><div id="lerr"></div><button class="go" id="go">Подключиться</button></div>
+<script>
+const $=(id)=>document.getElementById(id);
+const RICH=`:host{display:block}*{box-sizing:border-box}.m,.wrap{background:#1b1f27;border:1px solid #2c313c;border-radius:14px;overflow:hidden;color:#e8eaf0;font:14px/1.45 -apple-system,BlinkMacSystemFont,Roboto,sans-serif}
+.p{padding:10px 12px}p{margin:0 0 7px}p:last-child{margin-bottom:0}.bl{color:#7fdcca}.dim{color:#8a90a0;font-size:13px}a{color:#7fdcca}
+.head{background:linear-gradient(135deg,#5a45d6,#1c9e88);padding:9px 12px}.head .t{font:600 11px sans-serif;letter-spacing:.12em;color:#dcd5ff;text-transform:uppercase}
+.head h3{margin:2px 0 0;font:700 16px sans-serif;color:#fff}h3,h4{margin:8px 0 5px;color:#fff}
+.btn{display:inline-block;background:#22c3a6;color:#04221d;border-radius:8px;padding:6px 11px;font:600 13px sans-serif;cursor:pointer;border:0;margin:2px 4px 2px 0;text-decoration:none}
+.btn.g{background:#2c313c;color:#e8eaf0}.btn.block{display:block;width:100%;text-align:left;margin-bottom:5px}.btn.sent{opacity:.45;pointer-events:none}
+.code{background:#0f1115;border:1px solid #2c313c;border-radius:8px;font:13px ui-monospace,monospace;padding:8px;color:#9fe6d8;word-break:break-all;white-space:pre-wrap}
+.chip{display:inline-block;border:1px solid #2c313c;border-radius:6px;padding:1px 7px;font-size:12px;margin:0 4px 4px 0;color:#bbb}.chip.on{border-color:#22c3a6;color:#7fdcca}
+.st{position:relative;padding:6px 0 6px 16px;border-bottom:1px solid #2c313c}.st:last-child{border:0}
+.dot{position:absolute;left:0;top:12px;width:8px;height:8px;border-radius:50%}.ok{background:#3ecf6e}.wt{background:#f0a13a}.no{background:#555}
+.bar{height:6px;background:#2c313c;border-radius:3px;overflow:hidden;margin:4px 0 8px}.bar div{height:100%;background:#22c3a6}
+.warn{border:1px solid #f0a13a66;border-left:3px solid #f0a13a;background:#f0a13a12;border-radius:8px;padding:9px 11px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.two>div{border:1px solid #2c313c;border-radius:8px;padding:7px;background:#20252e}.two b{display:block;font:700 17px ui-monospace,monospace;color:#7fdcca}
+blockquote{margin:8px 0;border-left:3px solid #7b61ff;padding:2px 10px;color:#bbb}hr{border:0;border-top:1px solid #2c313c;margin:10px 0}
+table{width:100%;border-collapse:collapse}td,th{padding:5px 4px;border-bottom:1px solid #2c313c;text-align:left}ul,ol{margin:4px 0;padding-left:20px}img{max-width:100%}
+details{border:1px solid #2c313c;border-radius:8px;margin:6px 0;background:#20252e}summary{padding:7px 10px;cursor:pointer;font-weight:600}details>div{padding:0 10px 8px;color:#ccc}
+label{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px solid #2c313c;cursor:pointer}label:last-of-type{border:0}`;
+let API=localStorage.hubUrl||'',KEY=localStorage.hubKey||'',after=0,busy=false,polling=0,lastDay='',stTimer=0,online=false;
+const esc=(s)=>String(s??'').replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function md(s){let t=esc(s);const blocks=[];t=t.replace(/```(\w*)\n?([\s\S]*?)```/g,(m,l,c)=>{blocks.push(c);return '\u0000'+(blocks.length-1)+'\u0000'});
+ t=t.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/__([^_\n]+)__/g,'<b>$1</b>')
+ .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/(^|[\s>])(https?:\/\/[^\s<]+)/g,'$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+ return t.replace(/\u0000(\d+)\u0000/g,(m,i)=>'<pre>'+blocks[i]+'</pre>')}
+function parseLink(s){s=String(s||'').trim();try{if(/^agenthub:/i.test(s)){const u=new URL(s.replace(/^agenthub:\/*/i,'https://x/'));return{url:u.searchParams.get('u'),key:u.searchParams.get('k')}}
+ const u=new URL(s);const k=new URLSearchParams(u.hash.slice(1)).get('k')||u.searchParams.get('k');return{url:u.origin+u.pathname.replace(/\/(index\.html)?$/,''),key:k}}catch(e){return{}}}
+window.hubConnect=(s)=>{const r=parseLink(s);if(r.url&&r.key){$('link').value=s;login(r)}};
+async function api(p,opt={}){const r=await fetch(API+p,Object.assign({},opt,{headers:Object.assign({'X-Token':KEY},opt.headers||{})}));if(r.status===401)throw Object.assign(new Error('Неверный ключ'),{auth:1});if(!r.ok)throw new Error('Сервер ответил '+r.status);return r.json()}
+async function login(r){$('lerr').textContent='Проверяю…';API=r.url;KEY=r.key;
+ try{const i=await api('/app/info');localStorage.hubUrl=API;localStorage.hubKey=KEY;if(location.hash)history.replaceState(null,'',location.pathname);$('login').classList.remove('on');start(i)}
+ catch(e){$('login').classList.add('on');$('lerr').textContent=e.auth?'Ключ не подошёл. Попроси агента прислать ссылку заново.':'Сервер не отвечает: '+e.message}}
+$('go').onclick=()=>{const r=parseLink($('link').value);if(!r.url||!r.key){$('lerr').textContent='Это не похоже на ссылку подключения';return}login(r)};
+function setSt(){const s=$('st');s.className=busy?'busy':online?'on':'';$('stt').textContent=busy?(busy===true?'думает…':busy):online?'на связи':'агент не на связи'}
+function stamp(ts){const d=new Date(ts||Date.now());return d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
+function dayLine(ts){const d=new Date(ts||Date.now()).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});if(d!==lastDay){lastDay=d;const e=document.createElement('div');e.className='day';e.textContent=d;$('feed').appendChild(e)}}
+function fileUrl(f){return API+f.url+(f.url.includes('?')?'&':'?')+'t='+encodeURIComponent(KEY)}
+function filesHtml(files){return(files||[]).map((f)=>{const u=fileUrl(f);if(/^image\//.test(f.mime))return`<a href="${u}" target="_blank"><img class="ph" src="${u}" loading="lazy"></a>`;if(/^audio\//.test(f.mime))return`<audio controls preload="none" src="${u}"></audio>`;
+ return`<a class="file" href="${u}" target="_blank" download="${esc(f.name)}">📄<div style="min-width:0"><b>${esc(f.name)}</b><br><span>${(f.size/1048576).toFixed(f.size>1048576?1:2)} МБ</span></div></a>`}).join('')}
+function scrollEnd(force){const f=$('feed');if(force||f.scrollHeight-f.scrollTop-f.clientHeight<260)requestAnimationFrame(()=>f.scrollTop=f.scrollHeight)}
+function render(ev,role){$('empty')?.remove();dayLine(ev.ts);const feed=$('feed');
+ if(ev.type==='canvas'){const e=document.createElement('div');e.className='cv';e.innerHTML=`🖼<b>${esc(ev.title)}</b><button>Открыть</button>`;e.querySelector('button').onclick=()=>openCanvas(ev);feed.appendChild(e);return}
+ if(ev.text){const e=document.createElement('div');e.className='msg '+(role==='user'?'u':'a');e.innerHTML=(role==='user'?esc(ev.text.replace(/^\[button\] /,'▸ ')):md(ev.text))+`<div class="tm">${stamp(ev.ts)}</div>`;feed.appendChild(e)}
+ if(ev.html){const e=document.createElement('div');e.className='msg card';const sh=e.attachShadow({mode:'open'});sh.innerHTML=`<style>${RICH}</style>`+(/class="m\b|class="wrap/.test(ev.html)?ev.html:`<div class="m"><div class="p">${ev.html}</div></div>`);
+  sh.addEventListener('click',(x)=>{const b=x.target.closest('[data-act]');if(!b)return;x.preventDefault();if(b.matches('input'))b.checked=!b.checked;sendText('[button] '+b.dataset.act,true);b.classList.add('sent')});
+  sh.querySelectorAll('a[href]').forEach((a)=>a.target='_blank');feed.appendChild(e)}
+ if(ev.files?.length){const e=document.createElement('div');e.className='msg '+(role==='user'?'u':'a');e.innerHTML=filesHtml(ev.files);feed.appendChild(e)}}
+function openCanvas(ev){$('cvt').textContent=ev.title;$('cvf').src=API+'/app/canvas/'+encodeURIComponent(ev.id)+'?t='+encodeURIComponent(KEY)+'&v='+ev.version;$('cvs').classList.add('on')}
+$('cvx').onclick=()=>{$('cvs').classList.remove('on');$('cvf').src='about:blank'};
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),4000)}
+function notify(title,text){toast(title+': '+text);try{if(window.AndroidHub&&document.hidden)AndroidHub.notify(title,text);else if(document.hidden&&window.Notification&&Notification.permission==='granted')new Notification(title,{body:text,icon:'icon.png'})}catch(e){}}
+function onEvent(ev,live){
+ if(ev.type==='reply'||ev.type==='canvas'){render(ev,'agent');if(live){busy=false;setSt();scrollEnd();if(document.hidden)notify(localStorage.hubName||'Агент',ev.text?ev.text.slice(0,120):ev.type==='canvas'?'Холст: '+ev.title:'новое сообщение')}}
+ else if(ev.type==='user'){render(ev,'user')}
+ else if(ev.type==='notify'&&live)notify(ev.title,ev.text);
+ else if(ev.type==='status'&&live){busy=ev.text||false;setSt();clearTimeout(stTimer);if(busy)stTimer=setTimeout(()=>{busy=false;setSt()},180000)}}
+async function loadHistory(){const h=await api('/app/history');$('feed').innerHTML='';lastDay='';if(!h.items.length)$('feed').innerHTML='<div id="empty">Напиши агенту что-нибудь. Можно голосом, фото и файлами.</div>';
+ h.items.forEach((x)=>onEvent(x.role==='user'?Object.assign({},x,{type:'user'}):x,false));after=h.seq;scrollEnd(true)}
+async function poll(gen){let fail=0;while(gen===polling){try{const r=await api('/app/events?after='+after);if(gen!==polling)return;online=r.agentOnline;if(r.seq<after)after=0;
+ for(const ev of r.items){after=Math.max(after,ev.seq);onEvent(ev,true)}fail=0;setSt()}catch(e){if(e.auth){logout();return}fail++;online=false;$('st').className='';$('stt').textContent='нет связи с сервером…';await new Promise((r)=>setTimeout(r,Math.min(15000,1000*fail)))}}}
+async function start(info){$('name').textContent=info.name||'Агент';localStorage.hubName=info.name||'';$('ava').textContent=(info.name||'A').trim()[0].toUpperCase();online=info.agentOnline;setSt();
+ $('shs').textContent=API;try{await loadHistory()}catch(e){toast(e.message)}poll(++polling)}
+function logout(){polling++;localStorage.removeItem('hubKey');KEY='';$('login').classList.add('on');$('lerr').textContent=''}
+$('gear').onclick=()=>$('sheet').classList.add('on');$('shx').onclick=()=>$('sheet').classList.remove('on');
+$('sheet').onclick=(e)=>{if(e.target.id==='sheet')$('sheet').classList.remove('on')};
+$('out').onclick=()=>{$('sheet').classList.remove('on');logout()};$('reload').onclick=()=>{$('sheet').classList.remove('on');loadHistory().catch((e)=>toast(e.message))};
+async function post(payload){busy=true;setSt();try{const r=await api('/app/inbox',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});return r}catch(e){busy=false;setSt();toast('Не отправилось: '+e.message);throw e}}
+async function sendText(t,button){t=t.trim();if(!t)return;render({text:t,ts:Date.now()},'user');scrollEnd(true);await post({type:'message',text:t,button:!!button})}
+const txt=$('txt');function syncBtns(){const has=txt.value.trim().length>0;$('sendb').style.display=has?'grid':'none';$('mic').style.display=has?'none':'grid';txt.style.height='auto';txt.style.height=Math.min(140,txt.scrollHeight)+'px'}
+txt.oninput=syncBtns;txt.onkeydown=(e)=>{if(e.key==='Enter'&&!e.shiftKey&&!/Android|iPhone/i.test(navigator.userAgent)){e.preventDefault();$('sendb').click()}};
+$('sendb').onclick=()=>{const t=txt.value;txt.value='';syncBtns();sendText(t)};
+const b64=(blob)=>new Promise((res)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.readAsDataURL(blob)});
+$('clip').onclick=()=>$('att').click();
+$('att').onchange=async()=>{const fs=[...$('att').files];$('att').value='';if(!fs.length)return;const big=fs.find((f)=>f.size>40e6);if(big){toast('Файл больше 40 МБ: '+big.name);return}
+ const files=[];for(const f of fs)files.push({name:f.name,mime:f.type,data:await b64(f)});const caption=txt.value.trim();txt.value='';syncBtns();
+ const local=fs.map((f)=>({name:f.name,mime:f.type,size:f.size,url:URL.createObjectURL(f)}));
+ render({text:caption||'',ts:Date.now()},'user');const e=document.createElement('div');e.className='msg u';e.innerHTML=local.map((f)=>/^image\//.test(f.mime)?`<img class="ph" src="${f.url}">`:`<div class="file">📄<b>${esc(f.name)}</b></div>`).join('');$('feed').appendChild(e);scrollEnd(true);
+ await post({type:'message',text:caption,files})};
+let rec=null,chunks=[];
+$('mic').onclick=async()=>{if(rec){rec.stop();return}
+ try{const s=await navigator.mediaDevices.getUserMedia({audio:true});const mt=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find((m)=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
+  rec=new MediaRecorder(s,mt?{mimeType:mt}:{});chunks=[];rec.ondataavailable=(e)=>chunks.push(e.data);$('mic').classList.add('rec');$('mic').textContent='■';toast('Запись… нажми ещё раз, чтобы отправить');
+  rec.onstop=async()=>{s.getTracks().forEach((t)=>t.stop());$('mic').classList.remove('rec');$('mic').textContent='🎙';const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});rec=null;if(blob.size<1500)return;
+   const ext=/ogg/.test(blob.type)?'.ogg':/mp4/.test(blob.type)?'.m4a':'.webm';const ph=document.createElement('div');ph.className='msg u';ph.textContent='🎙 голосовое…';$('feed').appendChild(ph);scrollEnd(true);
+   try{const r=await post({type:'voicenote',files:[{name:'voice'+ext,mime:blob.type,data:await b64(blob)}]});ph.textContent=r.text||'🎙 голосовое'}catch(e){ph.textContent='🎙 не отправилось'}};rec.start()}
+ catch(e){toast('Нет доступа к микрофону: '+e.message)}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY&&polling)setSt()});
+if('Notification' in window&&Notification.permission==='default'&&!window.AndroidHub)document.addEventListener('click',()=>Notification.requestPermission().catch(()=>{}),{once:true});
+(function boot(){const fromHash=location.hash&&parseLink(location.href);if(fromHash&&fromHash.key&&!/androidplatform/.test(location.host)){login(fromHash);return}
+ if(!API&&/^https?:$/.test(location.protocol)&&!/androidplatform/.test(location.host))API=location.origin;
+ if(API&&KEY){api('/app/info').then(start).catch((e)=>{if(e.auth)logout();else start({name:localStorage.hubName,agentOnline:false})})}else $('login').classList.add('on')})();
+</script></body></html>

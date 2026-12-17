@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'hub.agent'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'hub.agent'
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
+        versionName System.getenv('VERSION_NAME') ?: '1.0'
+    }
+    signingConfigs {
+        release {
+            def ks = System.getenv('KEYSTORE_FILE')
+            if (ks) { storeFile file(ks); storePassword System.getenv('KEYSTORE_PASS'); keyAlias System.getenv('KEY_ALIAS') ?: 'agenthub'; keyPassword System.getenv('KEYSTORE_PASS') }
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig System.getenv('KEYSTORE_FILE') ? signingConfigs.release : signingConfigs.debug }
+    }
+    sourceSets { main { assets.srcDirs = ['src/main/assets', '../../app'] } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.11.0' }
